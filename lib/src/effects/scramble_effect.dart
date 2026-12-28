@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
@@ -72,13 +72,11 @@ class ScrambleEffect extends TextEffect {
         break;
       case ScrambleReveal.rightToLeft:
         positions.sort((a, b) => b.compareTo(a));
-        break;
       case ScrambleReveal.random:
         positions.sort((a, b) {
           final comparison = _mix(seed ^ a).compareTo(_mix(seed ^ b));
           return comparison == 0 ? a.compareTo(b) : comparison;
         });
-        break;
     }
 
     final rank = List<int>.filled(original.length, 0);
@@ -87,18 +85,14 @@ class ScrambleEffect extends TextEffect {
     }
 
     final animation = animationOf(controller);
-    final windowSeconds =
-        (controller.duration?.inMicroseconds ??
-            const Duration(seconds: 2).inMicroseconds) /
-        Duration.microsecondsPerSecond *
-        (end - begin);
+    final cycles = windowSecondsOf(controller) * cyclesPerSecond;
 
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
         final progress = animation.value;
         final revealed = (positions.length * progress).floor();
-        final frame = (progress * windowSeconds * cyclesPerSecond).floor();
+        final frame = (progress * cycles).floor();
         final displayed = [
           for (var index = 0; index < original.length; index++)
             if (original[index].trim().isEmpty || rank[index] < revealed)
@@ -108,16 +102,13 @@ class ScrambleEffect extends TextEffect {
                   replacements.length],
         ].join();
 
-        return Semantics(
-          label: text,
-          excludeSemantics: true,
-          child: Text(displayed, style: style),
-        );
+        return Text(displayed);
       },
     );
   }
 }
 
+/// Cheap integer hash, random enough for picking symbols.
 int _mix(int value) {
   var result = value & 0x7fffffff;
   result = ((result ^ (result >> 16)) * 0x45d9f3b) & 0x7fffffff;

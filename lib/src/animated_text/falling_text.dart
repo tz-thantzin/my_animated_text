@@ -1,47 +1,25 @@
-import '../../my_animated_text.dart';
+import '../effects/falling_effect.dart';
+import 'multi_animated_text.dart';
 
-/// ## FallingText
+/// Drops the characters into place one after another.
 ///
-/// A Flutter text animation widget where each character "falls" into place
-/// from above, creating a bouncing entrance effect.
-///
-/// This widget uses [MultiAnimatedText] with the [FallingEffect],
-/// animating each character independently with a vertical drop and bounce.
-///
-/// ### Example
 /// ```dart
-/// FallingText(
-///   'Hello Flutter!',
-///   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-///   duration: Duration(seconds: 2),
-/// )
+/// FallingText('Hello Flutter!', duration: Duration(seconds: 2))
 /// ```
-///
-/// ### Features
-/// - Each character falls independently with a bounce.
-/// - Looping, forward, or reverse animation modes.
-/// - Works seamlessly with [MultiAnimatedText] to combine effects.
-///
-/// ### Parameters
-/// - `text`: The string to animate.
-/// - `style`: Optional [TextStyle] for font size, weight, color, etc.
-/// - `duration`: Duration of the overall falling animation.
-/// - `mode`: Animation mode (loop, forward, reverse). Defaults to loop.
-/// - `autoStart`: Automatically start animation if true.
-/// - `controller`: Optional external [AnimationController] for custom control.
-/// - `onStarted`, `onCompleted`, `onRepeated`: Optional animation lifecycle callbacks.
-
 class FallingText extends MultiAnimatedText {
-  FallingText(
+  const FallingText(
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration,
-    super.mode = AnimatedTextMode.loop,
+    super.mode,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
     super.onRepeated,
-  }) : super(effects: [FallingEffect()]);
+  }) : super(effects: const [FallingEffect()]);
 }

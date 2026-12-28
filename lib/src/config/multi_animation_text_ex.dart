@@ -1,25 +1,10 @@
-import 'package:my_animated_text/src/config/text_effect.dart';
-
 import '../animated_text/animate_text.dart';
 import '../animated_text/multi_animated_text.dart';
+import 'text_effect.dart';
 
 extension MultiAnimatedTextExtensions on MultiAnimatedText {
   /// Adds an additional [TextEffect] to the current [MultiAnimatedText].
-  MultiAnimatedText withEffect(TextEffect effect) {
-    return MultiAnimatedText(
-      text,
-      key: key,
-      style: style,
-      duration: duration,
-      mode: mode,
-      autoStart: autoStart,
-      controller: controller,
-      onStarted: onStarted,
-      onCompleted: onCompleted,
-      onRepeated: onRepeated,
-      effects: [...effects, effect],
-    );
-  }
+  MultiAnimatedText withEffect(TextEffect effect) => withEffects([effect]);
 
   /// Adds multiple effects at once.
   MultiAnimatedText withEffects(List<TextEffect> newEffects) {
@@ -27,9 +12,12 @@ extension MultiAnimatedTextExtensions on MultiAnimatedText {
       text,
       key: key,
       style: style,
+      textAlign: textAlign,
       duration: duration,
       mode: mode,
       autoStart: autoStart,
+      startDelay: startDelay,
+      repeatCount: repeatCount,
       controller: controller,
       onStarted: onStarted,
       onCompleted: onCompleted,
@@ -47,9 +35,12 @@ extension MultiAnimatedTextExtensions on MultiAnimatedText {
       text,
       key: key,
       style: style,
+      textAlign: textAlign,
       duration: duration,
       mode: mode,
       autoStart: autoStart,
+      startDelay: startDelay,
+      repeatCount: repeatCount,
       controller: controller,
       onStarted: onStarted,
       onCompleted: onCompleted,

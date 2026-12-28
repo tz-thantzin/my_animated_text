@@ -1,14 +1,18 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Grows a blurred shadow below the text.
 class ShadowEffect extends TextEffect {
   final double blurBegin;
   final double blurEnd;
   final double offsetBegin;
   final double offsetEnd;
+
+  /// Shadow color. Defaults to a translucent version of the text color.
   final Color? color;
 
   const ShadowEffect({
@@ -49,16 +53,19 @@ class ShadowEffect extends TextEffect {
   ) {
     final animation = animationOf(controller);
     final shadowColor =
-        color ?? style?.color?.withValues(alpha: 0.5) ?? Colors.black54;
+        color ??
+        style?.color?.withValues(alpha: 0.5) ??
+        const Color(0x8A000000);
 
     return AnimatedBuilder(
       animation: animation,
-      child: child,
-      builder: (context, childWidget) {
-        final blur = Tween<double>(begin: blurBegin, end: blurEnd)
-            .transform(animation.value);
-        final offset = Tween<double>(begin: offsetBegin, end: offsetEnd)
-            .transform(animation.value);
+      builder: (context, _) {
+        final progress = animation.value;
+        final blur = math.max(
+          0.0,
+          blurBegin + (blurEnd - blurBegin) * progress,
+        );
+        final offset = offsetBegin + (offsetEnd - offsetBegin) * progress;
 
         return Stack(
           clipBehavior: Clip.none,
@@ -69,11 +76,11 @@ class ShadowEffect extends TextEffect {
                 imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
                 child: ColorFiltered(
                   colorFilter: ColorFilter.mode(shadowColor, BlendMode.srcIn),
-                  child: childWidget ?? const SizedBox.shrink(),
+                  child: child,
                 ),
               ),
             ),
-            childWidget ?? const SizedBox.shrink(),
+            child,
           ],
         );
       },

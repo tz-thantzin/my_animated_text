@@ -1,53 +1,26 @@
-import 'package:flutter/material.dart';
-import 'package:my_animated_text/src/config/duration.dart';
+import '../config/duration.dart';
+import '../effects/circling_effect.dart';
+import 'multi_animated_text.dart';
 
-import '../../my_animated_text.dart';
-
-enum CirclingDirection { clockwise, anticlockwise }
-
-/// ## CirclingText
+/// Lays text out on a circle and keeps it turning.
 ///
-/// A Flutter text animation widget that arranges text characters in a circular path
-/// and rotates them continuously, creating a "circling" effects.
+/// The radius follows from the length of the text. End the text with a space or
+/// a separator to leave a gap where it meets its own beginning.
 ///
-/// This widget uses [MultiAnimatedText] and applies the [CirclingEffect], which
-/// positions each character along a circle and rotates the entire text over time.
-///
-/// ### Example
 /// ```dart
-/// CirclingText(
-///   'Flutter',
-///   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue),
-///   duration: Duration(seconds: 10),
-///   radius: 50.0,
-///   minLetterPadding: 2.0,
-///   direction: CirclingDirection.clockwise,
-/// )
+/// CirclingText('Around the world • ', direction: CirclingDirection.clockwise)
 /// ```
-///
-/// ### Features
-/// - Positions text in a circular layout.
-/// - Rotates continuously clockwise or anticlockwise.
-/// - Adjustable circle radius and spacing between characters.
-/// - Fully compatible with [MultiAnimatedText] to combine with other text effects.
-///
-/// ### Parameters
-/// - `text`: The string to animate.
-/// - `style`: Optional [TextStyle] for customizing font size, weight, and color.
-/// - `duration`: Duration of one complete rotation. Defaults to `10 seconds`.
-/// - `mode`: Animation mode: loop, forward, or reverse. Defaults to loop.
-/// - `autoStart`: Automatically start animation if true.
-/// - `controller`: Optional external [AnimationController] for custom control.
-/// - `minLetterPadding`: Minimum space between letters. Defaults to `2.0`.
-/// - `direction`: Rotation direction, clockwise or anticlockwise. Defaults to anticlockwise.
 class CirclingText extends MultiAnimatedText {
   CirclingText(
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration = duration10000,
-    super.mode = AnimatedTextMode.loop,
+    super.mode,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,

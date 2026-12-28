@@ -1,15 +1,18 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
 enum ShakeAxis { horizontal, vertical }
 
+/// Shakes the text back and forth, losing strength along the way.
 class ShakeEffect extends TextEffect {
   final ShakeAxis axis;
   final double distance;
   final int shakes;
+
+  /// How much of the [distance] is lost by the end, from 0 to 1.
   final double damping;
 
   const ShakeEffect({
@@ -52,7 +55,7 @@ class ShakeEffect extends TextEffect {
     return AnimatedBuilder(
       animation: animation,
       child: child,
-      builder: (context, childWidget) {
+      builder: (context, child) {
         final progress = animation.value;
         final amplitude = distance * (1.0 - (progress * damping));
         final wave = math.sin(progress * math.pi * shakes * 2);
@@ -61,7 +64,7 @@ class ShakeEffect extends TextEffect {
             ? Offset(delta, 0)
             : Offset(0, delta);
 
-        return Transform.translate(offset: offset, child: childWidget);
+        return Transform.translate(offset: offset, child: child);
       },
     );
   }

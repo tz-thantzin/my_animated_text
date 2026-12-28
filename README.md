@@ -10,6 +10,15 @@ The preview above combines effects. The gallery below shows each animation
 separately. The [original full showcase GIF](display/animated_text_demo.gif)
 is also available.
 
+### What's new in 3.1
+
+<img src="display/example_demo.gif" alt="Example app: pausing and replaying text, then the pop, highlight, and count effects" width="800" />
+
+Playback controls, three new effects, stacked character effects, and custom
+effects. Watch the [MP4 recording](display/example_demo.mp4), see the
+[screenshot](display/example_screenshot.png), or read the
+[changelog](CHANGELOG.md).
+
 ✨ A Flutter package offering a collection of customizable animated text widgets to enhance your app's UI with engaging text animations.
 
 ---
@@ -57,9 +66,15 @@ shows how to generate these outputs.
 * **ShakeText**: Adds a damped shake for alerts and attention states.
 * **ScrambleText / .scramble()**: Decodes text through changing symbols with a configurable reveal order.
 * **CirclingText**: Animates text in a circular path.
+* **PopText**: Pops characters in with a small overshoot.
+* **HighlightText**: Sweeps a marker or an underline behind the text.
+* **CountText**: Counts from one number to another with custom formatting.
 * **MultiAnimatedText**: Combine multiple effects for a single text widget (e.g., Falling + Colorized).
 * **AnimateText / String.animate()**: Chain effects with a fluent API and predictable timing windows.
 * **AnimatedTextCarousel**: Rotate between phrases with a timed, animated transition or manual controls.
+* **Playback controls**: Play, pause, or replay any animated text through a key.
+* **Custom effects**: Extend `TextEffect` or `CharacterEffect` and mix your own effects with the built-in ones.
+* **Accessible**: Screen readers get the full text, and reduced motion settings are respected.
 
 ---
 ### Effect previews
@@ -78,7 +93,8 @@ These GIFs were recorded from the Flutter [effect preview app](example/lib/effec
 | **FlipText**<br><img src="display/previews/flip.gif" alt="FlipText flipping into view" width="360" /> | **ShakeText**<br><img src="display/previews/shake.gif" alt="ShakeText shaking horizontally" width="360" /> |
 | **ScrambleText**<br><img src="display/previews/scramble.gif" alt="ScrambleText resolving changing symbols" width="360" /> | **CirclingText**<br><img src="display/previews/circling.gif" alt="CirclingText rotating letters in a circle" width="360" /> |
 | **MultiAnimatedText**<br><img src="display/previews/multi.gif" alt="MultiAnimatedText combining several effects" width="360" /> | **AnimateText / String.animate()**<br><img src="display/previews/fluent.gif" alt="Fluent animation composing several effects" width="360" /> |
-| **AnimatedTextCarousel**<br><img src="display/previews/carousel.gif" alt="AnimatedTextCarousel changing phrases" width="360" /> | |
+| **PopText**<br><img src="display/previews/pop.gif" alt="PopText popping letters into place" width="360" /> | **HighlightText**<br><img src="display/previews/highlight.gif" alt="HighlightText sweeping a marker behind text" width="360" /> |
+| **CountText**<br><img src="display/previews/count.gif" alt="CountText counting up to a number" width="360" /> | **AnimatedTextCarousel**<br><img src="display/previews/carousel.gif" alt="AnimatedTextCarousel changing phrases" width="360" /> |
 
 ---
 ### Attribute
@@ -88,12 +104,15 @@ These GIFs were recorded from the Flutter [effect preview app](example/lib/effec
 | `text`         | `String`                 | —                                      | The text content to animate |
 | `duration`     | `Duration`               | `Duration(milliseconds: 2000)`        | Duration of the animation. Ignored if an external controller is provided |
 | `style`        | `TextStyle?`             | `null`                                 | Optional text style |
-| `mode`         | `AnimatedTextMode`       | `AnimatedTextMode.forward`            | Defines how the animation plays (forward, reverse, loop, etc.) |
+| `textAlign`    | `TextAlign?`             | `null`                                 | Alignment of the lines; falls back to the ambient `DefaultTextStyle` |
+| `mode`         | `AnimatedTextMode`       | `AnimatedTextMode.loop`               | Defines how the animation plays (forward, reverse, loop, etc.). `ScrambleText` and `CountText` default to `forward` |
 | `autoStart`    | `bool`                   | `true`                                 | Automatically start animation on widget initialization |
+| `startDelay`   | `Duration`               | `Duration.zero`                        | Holds the first frame before the animation starts |
+| `repeatCount`  | `int?`                   | `null`                                 | Number of plays in `loop` and `reverseLoop` mode; loops forever if null |
 | `controller`   | `AnimationController?`   | `null`                                 | Optional external AnimationController; if null, one is created internally |
 | `onStarted`    | `VoidCallback?`          | `null`                                 | Callback triggered when the animation starts |
-| `onCompleted`  | `VoidCallback?`          | `null`                                 | Callback triggered when the animation completes |
-| `onRepeated`   | `VoidCallback?`          | `null`                                 | Callback triggered when the animation repeats (loop/reverse) |
+| `onCompleted`  | `VoidCallback?`          | `null`                                 | Callback triggered when the animation completes. Loops only complete with a `repeatCount` |
+| `onRepeated`   | `VoidCallback?`          | `null`                                 | Callback triggered each time a loop repeats or turns around |
 ---
 ## 📥 Installation
 
@@ -101,7 +120,7 @@ Add the following dependency to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  my_animated_text: ^3.0.0
+  my_animated_text: ^3.1.0
 ```
 
 or run below in your terminal
@@ -173,6 +192,16 @@ class _PhraseCarouselState extends State<PhraseCarousel> {
 into range. Manual navigation starts a fresh interval before the next automatic
 change. The example app shows both controls alongside the existing effect demos.
 
+Use `phraseBuilder` to give each phrase an animation of its own:
+
+```dart
+AnimatedTextCarousel(
+  phrases: const ['Plan', 'Build', 'Ship'],
+  phraseBuilder: (context, phrase) =>
+      PopText(phrase, mode: AnimatedTextMode.forward),
+)
+```
+
 ### Scramble reveal
 
 <img src="display/scramble_reveal.gif" alt="Scramble text resolving into a headline" width="900" />
@@ -236,6 +265,7 @@ SlideText(
 ```dart
 TypewriterText(
   'Hello, World!',
+  cursor: '|',
   duration: Duration(seconds: 5),
   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
 )
@@ -359,6 +389,96 @@ ShadowText(
 )
 ```
 
+### PopText
+
+```dart
+PopText(
+  'Pop into place',
+  overlap: 0.5,
+  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+)
+```
+
+### HighlightText
+
+```dart
+HighlightText(
+  'Mark what matters',
+  color: Colors.amber,
+  thickness: 0.4, // 1.0 covers the full height, 0.1 looks like an underline
+  mode: AnimatedTextMode.forward,
+  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+)
+```
+
+### CountText
+
+```dart
+CountText(
+  from: 0,
+  to: 99.9,
+  formatter: (value) => '${value.toStringAsFixed(1)}%',
+  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+)
+```
+
+### Playback controls
+
+Give any animated text a key to control it from outside. No
+`AnimationController` or ticker needed:
+
+```dart
+class PausableHeadline extends StatefulWidget {
+  const PausableHeadline({super.key});
+
+  @override
+  State<PausableHeadline> createState() => _PausableHeadlineState();
+}
+
+class _PausableHeadlineState extends State<PausableHeadline> {
+  final headline = GlobalKey<AnimatedTextState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ShimmerText('Tap to control me', key: headline),
+        TextButton(
+          onPressed: () => headline.currentState?.pause(),
+          child: const Text('Pause'),
+        ),
+        TextButton(
+          onPressed: () => headline.currentState?.play(),
+          child: const Text('Play'),
+        ),
+        TextButton(
+          onPressed: () => headline.currentState?.restart(),
+          child: const Text('Replay'),
+        ),
+      ],
+    );
+  }
+}
+```
+
+`play()` continues where `pause()` stopped, including the direction of a
+`reverseLoop`. It also starts text created with `autoStart: false`.
+
+### Staggering and limited loops
+
+```dart
+Column(
+  children: [
+    for (final (index, line) in ['Design', 'Build', 'Ship'].indexed)
+      SlideText(
+        line,
+        startDelay: Duration(milliseconds: 250 * index),
+        repeatCount: 3,
+      ),
+  ],
+)
+```
+
 ### MultiAnimatedText
 
 ```dart
@@ -401,6 +521,49 @@ BouncingText(
 ```
 
 Use `advanceCursor: false` when you want effects to overlap on the same portion of the timeline. You can also convert any existing `MultiAnimatedText` into the fluent API with `.compose()`.
+
+### Custom effects
+
+Extend `CharacterEffect` to animate letters one by one. Line breaks, text
+alignment and stacking with other character effects are taken care of:
+
+```dart
+class SpinInEffect extends CharacterEffect {
+  const SpinInEffect({super.begin, super.end, super.curve});
+
+  @override
+  SpinInEffect copyWithTiming({double? begin, double? end, Curve? curve}) {
+    return SpinInEffect(
+      begin: begin ?? this.begin,
+      end: end ?? this.end,
+      curve: curve ?? this.curve,
+    );
+  }
+
+  @override
+  Widget buildCharacter(Widget child, int index, int count, double progress) {
+    final turn = stagger(progress, index, count, overlap: 0.5);
+    return Transform.rotate(angle: (1 - turn) * 3.14, child: child);
+  }
+}
+
+'Custom made'.animate().addEffect(const SpinInEffect()).shimmer();
+```
+
+For effects that wrap the whole text, extend `TextEffect` and return
+`EffectLayer.widget` as its `layer`.
+
+### Reduced motion
+
+When the platform asks for reduced motion, the widgets show their text without
+effects. To animate anyway, override the setting for a subtree:
+
+```dart
+MediaQuery(
+  data: MediaQuery.of(context).copyWith(disableAnimations: false),
+  child: SlideText('Always moving'),
+)
+```
 
 ---
 

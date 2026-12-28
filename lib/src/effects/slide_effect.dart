@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import '../animated_text/slide_text.dart';
 import '../config/text_effect.dart';
 
+/// The direction in which the text travels.
+enum SlideDirection { leftToRight, rightToLeft, topToBottom, bottomToTop }
+
+/// Slides the text into place while fading it in.
 class SlideEffect extends TextEffect {
   final SlideDirection direction;
 
@@ -26,14 +29,12 @@ class SlideEffect extends TextEffect {
     );
   }
 
-  Offset get _beginOffset {
-    return switch (direction) {
-      SlideDirection.leftToRight => const Offset(-1.0, 0.0),
-      SlideDirection.rightToLeft => const Offset(1.0, 0.0),
-      SlideDirection.topToBottom => const Offset(0.0, -1.0),
-      SlideDirection.bottomToTop => const Offset(0.0, 1.0),
-    };
-  }
+  Offset get _beginOffset => switch (direction) {
+    SlideDirection.leftToRight => const Offset(-1.0, 0.0),
+    SlideDirection.rightToLeft => const Offset(1.0, 0.0),
+    SlideDirection.topToBottom => const Offset(0.0, -1.0),
+    SlideDirection.bottomToTop => const Offset(0.0, 1.0),
+  };
 
   @override
   Widget build(
@@ -44,12 +45,11 @@ class SlideEffect extends TextEffect {
     Widget child,
   ) {
     final animation = animationOf(controller);
+
     return FadeTransition(
       opacity: animation,
       child: SlideTransition(
-        position: Tween<Offset>(begin: _beginOffset, end: Offset.zero).animate(
-          animation,
-        ),
+        position: animation.drive(Tween(begin: _beginOffset, end: Offset.zero)),
         child: child,
       ),
     );

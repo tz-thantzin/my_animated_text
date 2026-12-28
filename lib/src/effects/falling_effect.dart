@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
-class FallingEffect extends TextEffect {
+/// Drops the characters into place one after another.
+class FallingEffect extends CharacterEffect {
   final double fallHeight;
 
   const FallingEffect({
@@ -11,9 +12,6 @@ class FallingEffect extends TextEffect {
     super.end,
     super.curve = Curves.linear,
   });
-
-  @override
-  EffectLayer get layer => EffectLayer.character;
 
   @override
   FallingEffect copyWithTiming({double? begin, double? end, Curve? curve}) {
@@ -26,43 +24,12 @@ class FallingEffect extends TextEffect {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-    AnimationController controller,
-    String text,
-    TextStyle? style,
-    Widget child,
-  ) {
-    final animation = animationOf(controller);
-    final characters = text.characters.toList();
+  Widget buildCharacter(Widget child, int index, int count, double progress) {
+    final landed = Curves.bounceOut.transform(stagger(progress, index, count));
 
-    if (characters.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, _) {
-        return Wrap(
-          alignment: WrapAlignment.start,
-          children: List.generate(characters.length, (index) {
-            final start = index / characters.length;
-            final end = (index + 1) / characters.length;
-            final progress = Interval(
-              start,
-              (end.clamp(0.0, 1.0) as num).toDouble(),
-              curve: Curves.bounceOut,
-            ).transform(animation.value);
-            final offsetY =
-                Tween<double>(begin: -fallHeight, end: 0.0).transform(progress);
-
-            return Transform.translate(
-              offset: Offset(0, offsetY),
-              child: Text(characters[index], style: style),
-            );
-          }),
-        );
-      },
+    return Transform.translate(
+      offset: Offset(0, -fallHeight * (1 - landed)),
+      child: child,
     );
   }
 }

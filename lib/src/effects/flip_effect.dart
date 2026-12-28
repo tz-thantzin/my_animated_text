@@ -1,17 +1,22 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
 enum FlipAxis { horizontal, vertical }
 
+/// Turns the text around its [axis] like a card.
 class FlipEffect extends TextEffect {
   final FlipAxis axis;
+
+  /// Start angle in radians. The default hides the text edge-on.
   final double beginAngle;
   final double endAngle;
   final Alignment alignment;
   final double perspective;
+
+  /// Whether the text also fades in while it turns.
   final bool fade;
 
   const FlipEffect({
@@ -57,31 +62,24 @@ class FlipEffect extends TextEffect {
     return AnimatedBuilder(
       animation: animation,
       child: child,
-      builder: (context, childWidget) {
-        final angle = Tween<double>(
-          begin: beginAngle,
-          end: endAngle,
-        ).transform(animation.value);
-        final opacity = fade
-            ? (animation.value.clamp(0.0, 1.0) as num).toDouble()
-            : 1.0;
+      builder: (context, child) {
+        final progress = animation.value;
+        final angle = beginAngle + (endAngle - beginAngle) * progress;
         final transform = Matrix4.identity()..setEntry(3, 2, perspective);
 
         switch (axis) {
           case FlipAxis.horizontal:
             transform.rotateX(angle);
-            break;
           case FlipAxis.vertical:
             transform.rotateY(angle);
-            break;
         }
 
         return Opacity(
-          opacity: opacity,
+          opacity: fade ? progress.clamp(0.0, 1.0) : 1.0,
           child: Transform(
             alignment: alignment,
             transform: transform,
-            child: childWidget,
+            child: child,
           ),
         );
       },

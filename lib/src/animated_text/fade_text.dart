@@ -1,45 +1,28 @@
-import '../../my_animated_text.dart';
+import '../../animated_text_base.dart';
+import '../effects/fade_effect.dart';
+import 'multi_animated_text.dart';
 
-/// ## FadeText
+/// Fades text in.
 ///
-/// A Flutter text animation widget that gradually fades the text in and out.
+/// Use [AnimatedTextMode.reverseLoop] to fade in and out again.
 ///
-/// This widget uses [MultiAnimatedText] and applies the [FadeEffect],
-/// which animates the opacity of the text over time.
-///
-/// ### Example
 /// ```dart
-/// FadeText(
-///   'Hello Flutter!',
-///   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-///   duration: Duration(seconds: 2),
-/// )
+/// FadeText('Hello Flutter!', mode: AnimatedTextMode.reverseLoop)
 /// ```
-///
-/// ### Features
-/// - Smooth fade-in and fade-out animation for text.
-/// - Looping animation mode supported (default).
-/// - Compatible with [MultiAnimatedText] to combine with other effects.
-///
-/// ### Parameters
-/// - `text`: The string to animate.
-/// - `style`: Optional [TextStyle] for font size, weight, color, etc.
-/// - `duration`: Duration of one complete fade cycle.
-/// - `mode`: Animation mode: loop, forward, or reverse. Defaults to loop.
-/// - `autoStart`: Automatically start animation if true.
-/// - `controller`: Optional external [AnimationController] for custom control.
-/// - `onStarted`, `onCompleted`, `onRepeated`: Optional lifecycle callbacks.
 class FadeText extends MultiAnimatedText {
-  FadeText(
+  const FadeText(
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration,
-    super.mode = AnimatedTextMode.loop,
+    super.mode,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
     super.onRepeated,
-  }) : super(effects: [FadeEffect()]);
+  }) : super(effects: const [FadeEffect()]);
 }

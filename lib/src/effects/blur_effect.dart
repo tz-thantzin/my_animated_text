@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Animates the text between two blur strengths.
 class BlurEffect extends TextEffect {
   final double beginSigma;
   final double endSigma;
@@ -43,15 +45,16 @@ class BlurEffect extends TextEffect {
     return AnimatedBuilder(
       animation: animation,
       child: child,
-      builder: (context, childWidget) {
-        final sigma = Tween<double>(
-          begin: beginSigma,
-          end: endSigma,
-        ).transform(animation.value);
+      builder: (context, child) {
+        // Overshooting curves would otherwise ask for a negative blur.
+        final sigma = math.max(
+          0.0,
+          beginSigma + (endSigma - beginSigma) * animation.value,
+        );
 
         return ImageFiltered(
           imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-          child: childWidget,
+          child: child,
         );
       },
     );

@@ -1,6 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
+/// Builds the widget for one phrase of an [AnimatedTextCarousel].
+typedef PhraseBuilder = Widget Function(BuildContext context, String phrase);
 
 /// Cycles through phrases with an animated transition between each phrase.
 ///
@@ -23,8 +26,14 @@ class AnimatedTextCarousel extends StatefulWidget {
   /// Whether phrases advance automatically.
   final bool autoPlay;
 
-  /// Whether automatic playback resumes after the pointer leaves the widget.
+  /// Whether automatic playback pauses while the pointer is over the widget.
   final bool pauseOnHover;
+
+  /// Builds each phrase, for example with an animation of its own.
+  ///
+  /// Defaults to a plain [Text]. With a builder in place, [style], [textAlign],
+  /// [maxLines] and [overflow] act as defaults for the text it creates.
+  final PhraseBuilder? phraseBuilder;
 
   /// Style applied to every phrase.
   final TextStyle? style;
@@ -48,15 +57,14 @@ class AnimatedTextCarousel extends StatefulWidget {
     this.direction = Axis.vertical,
     this.autoPlay = true,
     this.pauseOnHover = false,
+    this.phraseBuilder,
     this.style,
     this.textAlign,
     this.maxLines,
     this.overflow,
     this.onChanged,
     super.key,
-  }) : assert(phrases.length > 0),
-       assert(interval > Duration.zero),
-       assert(transitionDuration >= Duration.zero);
+  });
 
   @override
   State<AnimatedTextCarousel> createState() => AnimatedTextCarouselState();
@@ -72,50 +80,59 @@ class AnimatedTextCarouselState extends State<AnimatedTextCarousel> {
   int get index => _index;
 
   /// Advances to the next phrase, wrapping to the first phrase at the end.
-  void next() => _show((_index + 1) % widget.phrases.length, manual: true);
+  void next() => show(_index + 1);
 
   /// Moves to the previous phrase, wrapping to the final phrase at the start.
-  void previous() => _show(
-    (_index - 1 + widget.phrases.length) % widget.phrases.length,
-    manual: true,
-  );
+  void previous() => show(_index - 1);
 
   /// Shows [index], wrapping it into the available phrase range.
-  void show(int index) {
-    final normalized =
-        ((index % widget.phrases.length) + widget.phrases.length) %
-        widget.phrases.length;
-    _show(normalized, manual: true);
-  }
+  void show(int index) => _show(index, manual: true);
 
   void _show(int index, {bool manual = false}) {
-    if (index == _index || widget.phrases.length < 2) return;
-    setState(() => _index = index);
+    final wrapped = index % widget.phrases.length;
+    if (wrapped == _index) return;
+
+    setState(() => _index = wrapped);
     if (manual) _syncTimer();
-    widget.onChanged?.call(index);
+    widget.onChanged?.call(wrapped);
   }
 
   void _syncTimer() {
     _timer?.cancel();
-    if (widget.autoPlay &&
-        (!widget.pauseOnHover || !_hovered) &&
-        widget.phrases.length > 1) {
-      _timer = Timer.periodic(
-        widget.interval,
-        (_) => _show((_index + 1) % widget.phrases.length),
-      );
+    final isPaused = widget.pauseOnHover && _hovered;
+    if (widget.autoPlay && !isPaused && widget.phrases.length > 1) {
+      _timer = Timer.periodic(widget.interval, (_) => _show(_index + 1));
     }
+  }
+
+  void _setHovered(bool hovered) {
+    _hovered = hovered;
+    if (widget.pauseOnHover) _syncTimer();
+  }
+
+  // Lives here rather than in the constructor, where checks on a list or a
+  // duration would rule out const carousels.
+  bool _debugCheckConfiguration() {
+    assert(widget.phrases.isNotEmpty, 'phrases must not be empty');
+    assert(widget.interval > Duration.zero, 'interval must be positive');
+    assert(
+      widget.transitionDuration >= Duration.zero,
+      'transitionDuration must not be negative',
+    );
+    return true;
   }
 
   @override
   void initState() {
     super.initState();
+    assert(_debugCheckConfiguration());
     _syncTimer();
   }
 
   @override
   void didUpdateWidget(covariant AnimatedTextCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    assert(_debugCheckConfiguration());
     if (_index >= widget.phrases.length) {
       _index = widget.phrases.length - 1;
     }
@@ -135,46 +152,50 @@ class AnimatedTextCarouselState extends State<AnimatedTextCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final distance = widget.direction == Axis.vertical
-        ? const Offset(0, .25)
-        : const Offset(.25, 0);
+    final phrase = widget.phrases[_index];
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
     return MouseRegion(
-      onEnter: (_) {
-        _hovered = true;
-        if (widget.pauseOnHover) _syncTimer();
-      },
-      onExit: (_) {
-        _hovered = false;
-        if (widget.pauseOnHover) _syncTimer();
-      },
+      onEnter: (_) => _setHovered(true),
+      onExit: (_) => _setHovered(false),
       child: Semantics(
         liveRegion: true,
-        label: widget.phrases[_index],
+        label: phrase,
         excludeSemantics: true,
-        child: AnimatedSwitcher(
-          duration: widget.transitionDuration,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(begin: distance, end: Offset.zero)
-                  .animate(
-                    CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOutCubic,
-                    ),
-                  ),
-              child: child,
+        child: DefaultTextStyle.merge(
+          style: widget.style,
+          textAlign: widget.textAlign,
+          maxLines: widget.maxLines,
+          overflow: widget.overflow,
+          child: AnimatedSwitcher(
+            duration: reduceMotion ? Duration.zero : widget.transitionDuration,
+            transitionBuilder: _buildTransition,
+            child: KeyedSubtree(
+              key: ValueKey((_index, phrase)),
+              child:
+                  widget.phraseBuilder?.call(context, phrase) ?? Text(phrase),
             ),
           ),
-          child: Text(
-            widget.phrases[_index],
-            key: ValueKey((_index, widget.phrases[_index])),
-            style: widget.style,
-            textAlign: widget.textAlign,
-            maxLines: widget.maxLines,
-            overflow: widget.overflow,
-          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTransition(Widget child, Animation<double> animation) {
+    final begin = widget.direction == Axis.vertical
+        ? const Offset(0, 0.25)
+        : const Offset(0.25, 0);
+
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: animation.drive(
+          Tween(
+            begin: begin,
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: child,
       ),
     );
   }

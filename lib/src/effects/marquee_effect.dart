@@ -1,11 +1,14 @@
-import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Scrolls the text horizontally in an endless line.
 class MarqueeEffect extends TextEffect {
+  /// Pixels per second. Negative values scroll to the right.
   final double speed;
+
+  /// Gap between two repetitions of the text.
   final double spacing;
 
   const MarqueeEffect({
@@ -14,10 +17,10 @@ class MarqueeEffect extends TextEffect {
     super.begin,
     super.end,
     super.curve = Curves.linear,
-  });
+  }) : assert(spacing >= 0.0);
 
   @override
-  EffectLayer get layer => EffectLayer.widget;
+  EffectLayer get layer => EffectLayer.layout;
 
   @override
   MarqueeEffect copyWithTiming({double? begin, double? end, Curve? curve}) {
@@ -38,76 +41,120 @@ class MarqueeEffect extends TextEffect {
     TextStyle? style,
     Widget child,
   ) {
-    final animation = animationOf(controller);
+    if (text.isEmpty) return const SizedBox.shrink();
+
+    return _Marquee(
+      controller: controller,
+      progress: animationOf(controller),
+      distance: speed * windowSecondsOf(controller),
+      textSize: measureText(context, text, style),
+      spacing: spacing,
+      child: DefaultTextStyle.merge(maxLines: 1, child: child),
+    );
+  }
+}
+
+class _Marquee extends StatefulWidget {
+  final AnimationController controller;
+  final Animation<double> progress;
+
+  /// Pixels covered while [progress] runs from 0 to 1.
+  final double distance;
+  final Size textSize;
+  final double spacing;
+  final Widget child;
+
+  const _Marquee({
+    required this.controller,
+    required this.progress,
+    required this.distance,
+    required this.textSize,
+    required this.spacing,
+    required this.child,
+  });
+
+  @override
+  State<_Marquee> createState() => _MarqueeState();
+}
+
+class _MarqueeState extends State<_Marquee> {
+  // One run of the controller rarely ends on a full repetition of the text.
+  // Counting the finished runs lets the next one continue where it stopped.
+  int _finishedRuns = 0;
+  double _lastValue = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastValue = widget.controller.value;
+    widget.controller.addListener(_handleTick);
+  }
+
+  @override
+  void didUpdateWidget(_Marquee oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleTick);
+      _finishedRuns = 0;
+      _lastValue = widget.controller.value;
+      widget.controller.addListener(_handleTick);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_handleTick);
+    super.dispose();
+  }
+
+  void _handleTick() {
+    final value = widget.controller.value;
+    final wrapped = _lastValue - value > precisionErrorTolerance;
+    switch (widget.controller.status) {
+      case AnimationStatus.forward when wrapped:
+        _finishedRuns++;
+      case AnimationStatus.dismissed:
+        _finishedRuns = 0;
+      default:
+        break;
+    }
+    _lastValue = value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = widget.textSize.height;
+    final stride = widget.textSize.width + widget.spacing;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final textPainter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          maxLines: 1,
-          textDirection: Directionality.of(context),
-        )..layout();
-
-        final textWidth = textPainter.width;
-        final viewportWidth = constraints.maxWidth.isFinite
+        final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
-            : textWidth;
-        final totalTravel = textWidth + spacing;
-        final safeSpeed = speed <= 0 ? 1.0 : speed;
-        final controllerDurationMs = math.max(
-          1,
-          (controller.duration ?? const Duration(seconds: 1)).inMilliseconds,
-        );
-        final cycleDurationMs = math.max(
-          1.0,
-          ((textWidth + spacing) / safeSpeed) * 1000,
-        );
+            : widget.textSize.width;
+        // One extra copy fills the space the first one leaves behind.
+        final copies = (width / stride).ceil() + 1;
 
         return ClipRect(
           child: SizedBox(
-            width: viewportWidth,
-            height: (style?.fontSize ?? 14.0) * 1.4,
+            width: width,
+            height: height,
             child: AnimatedBuilder(
-              animation: animation,
-              builder: (context, _) {
-                final cycles = controllerDurationMs / cycleDurationMs;
-                final progress = (animation.value * cycles) % 1.0;
-                final offset = -totalTravel * progress;
-                final children = <Widget>[
-                  Positioned(
-                    left: offset,
-                    top: 0,
-                    bottom: 0,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(text, style: style, maxLines: 1),
-                    ),
-                  ),
-                ];
-
-                children.addAll([
-                  Positioned(
-                    left: offset + totalTravel,
-                    top: 0,
-                    bottom: 0,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(text, style: style, maxLines: 1),
-                    ),
-                  ),
-                  Positioned(
-                    left: offset + (totalTravel * 2),
-                    top: 0,
-                    bottom: 0,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(text, style: style, maxLines: 1),
-                    ),
-                  ),
-                ]);
-
-                return Stack(children: children);
+              animation: widget.progress,
+              builder: (context, line) {
+                final travelled =
+                    (_finishedRuns + widget.progress.value) * widget.distance;
+                return Transform.translate(
+                  offset: Offset(-(travelled % stride), 0),
+                  child: line,
+                );
               },
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var copy = 0; copy < copies; copy++)
+                    Positioned(left: copy * stride, child: widget.child),
+                ],
+              ),
             ),
           ),
         );

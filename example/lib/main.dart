@@ -60,7 +60,7 @@ class ExampleHomePage extends StatelessWidget {
                 title: 'Compose expressive text animations',
                 description:
                     'This example focuses on practical demos: fluent chaining, '
-                    'clean multi-effect composition, new blur/flip/shake effects, '
+                    'clean multi-effect composition, playback controls, '
                     'and ready-to-use text widgets.',
                 tags: const ['Fluent API', 'Multi-effect', 'New effects'],
                 child: 'Build smoother text motion'
@@ -91,6 +91,95 @@ class ExampleHomePage extends StatelessWidget {
                       duration: const Duration(milliseconds: 1200),
                       advanceCursor: false,
                     ),
+              ),
+              const SizedBox(height: 28),
+              DemoSection(
+                title: 'New in 3.1',
+                subtitle:
+                    'Three new effects, stacked character effects, and full control over playback.',
+                children: [
+                  const DemoCard(
+                    title: 'Playback controls',
+                    caption: 'Pause, resume, or replay any text through a key.',
+                    child: _PlaybackDemo(),
+                  ),
+                  DemoCard(
+                    title: 'PopText',
+                    caption: 'Characters pop in with a small overshoot.',
+                    child: PopText(
+                      'Pop into place',
+                      style: _compactDemoTextStyle,
+                    ),
+                  ),
+                  DemoCard(
+                    title: 'HighlightText',
+                    caption:
+                        'Sweeps a marker behind the text. A low thickness turns it into an underline.',
+                    child: HighlightText(
+                      'Mark what matters',
+                      style: _compactDemoTextStyle,
+                      color: theme.colorScheme.primaryContainer,
+                      mode: AnimatedTextMode.reverseLoop,
+                    ),
+                  ),
+                  DemoCard(
+                    title: 'CountText',
+                    caption: 'Counts to a number with your own formatting.',
+                    child: CountText(
+                      to: 99.9,
+                      formatter: (value) =>
+                          '${value.toStringAsFixed(1)}% uptime',
+                      style: _compactDemoTextStyle,
+                      mode: AnimatedTextMode.loop,
+                    ),
+                  ),
+                  DemoCard(
+                    title: 'Typewriter cursor',
+                    caption: 'The cursor blinks until the text is complete.',
+                    child: TypewriterText(
+                      'Typing with a cursor',
+                      cursor: '|',
+                      style: _compactDemoTextStyle,
+                    ),
+                  ),
+                  DemoCard(
+                    title: 'Stacked character effects',
+                    caption: 'Falling letters keep riding a wave.',
+                    child: 'Fall, then float'
+                        .animate(
+                          style: _compactDemoTextStyle,
+                          duration: const Duration(milliseconds: 3000),
+                        )
+                        .fall(
+                          fallHeight: 16,
+                          duration: const Duration(milliseconds: 1400),
+                          advanceCursor: false,
+                        )
+                        .wave(duration: const Duration(milliseconds: 3000)),
+                  ),
+                  DemoCard(
+                    title: 'Staggered start',
+                    caption:
+                        'startDelay offsets each line, repeatCount plays them three times.',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (index, line) in const [
+                          'Design',
+                          'Build',
+                          'Ship',
+                        ].indexed)
+                          SlideText(
+                            line,
+                            direction: SlideDirection.bottomToTop,
+                            style: _compactDemoTextStyle,
+                            startDelay: Duration(milliseconds: 250 * index),
+                            repeatCount: 3,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 28),
               DemoSection(
@@ -563,6 +652,54 @@ class ExampleHomePage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PlaybackDemo extends StatefulWidget {
+  const _PlaybackDemo();
+
+  @override
+  State<_PlaybackDemo> createState() => _PlaybackDemoState();
+}
+
+class _PlaybackDemoState extends State<_PlaybackDemo> {
+  final _textKey = GlobalKey<AnimatedTextState>();
+  bool _isPaused = false;
+
+  void _togglePause() {
+    final text = _textKey.currentState;
+    _isPaused ? text?.play() : text?.pause();
+    setState(() => _isPaused = !_isPaused);
+  }
+
+  void _replay() {
+    _textKey.currentState?.restart();
+    setState(() => _isPaused = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: WavingGradientText(
+            'You are in control',
+            key: _textKey,
+            style: ExampleHomePage._compactDemoTextStyle,
+          ).withEffect(const BounceEffect()),
+        ),
+        IconButton(
+          tooltip: _isPaused ? 'Play' : 'Pause',
+          onPressed: _togglePause,
+          icon: Icon(_isPaused ? Icons.play_arrow : Icons.pause),
+        ),
+        IconButton(
+          tooltip: 'Replay',
+          onPressed: _replay,
+          icon: const Icon(Icons.replay),
+        ),
+      ],
     );
   }
 }
