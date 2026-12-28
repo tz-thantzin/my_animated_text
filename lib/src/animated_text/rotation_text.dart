@@ -1,45 +1,34 @@
-import 'package:my_animated_text/my_animated_text.dart';
+import '../effects/rotation_effect.dart';
+import 'multi_animated_text.dart';
 
-enum RotationDirection { swing, clockwise, anticlockwise, custom }
-
-/// A text widget that animates with rotation.
+/// Rotates text around its center.
 ///
-/// The [RotationText] widget rotates the given text around its center.
-/// You can choose swing, clockwise, anticlockwise, or specify a custom degree (max 360°).
+/// Swings gently by default. Use [RotationDirection.custom] with
+/// [rotationDegrees] to stop at a specific angle.
 ///
-/// Example:
 /// ```dart
 /// RotationText(
-///   'Rotating Text!',
-///   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-///   duration: Duration(seconds: 2),
-///   mode: AnimatedTextMode.loop,
+///   'Quarter turn',
 ///   rotationDirection: RotationDirection.custom,
 ///   rotationDegrees: 90,
 /// )
 /// ```
-///
-/// Features:
-/// - Swing rotation between -0.1 and 0.1 radians (default).
-/// - Clockwise or anticlockwise rotation up to a user-defined degree.
-/// - Throws error if user-defined degree > 360.
-/// - Supports forward, reverse, and looping animation modes.
-/// - Customizable duration, style, and animation control.
 class RotationText extends MultiAnimatedText {
-  /// Rotation direction: swing, clockwise, anticlockwise, or custom.
   final RotationDirection rotationDirection;
 
-  /// Rotation in degrees (only used if rotationDirection is custom, max 360°)
+  /// End angle for [RotationDirection.custom], at most 360.
   final double? rotationDegrees;
 
-  /// Creates a rotation text animation.
   RotationText(
     super.text, {
     super.key,
-    super.duration,
     super.style,
+    super.textAlign,
+    super.duration,
     super.mode,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
@@ -53,8 +42,8 @@ class RotationText extends MultiAnimatedText {
        super(
          effects: [
            RotationEffect(
-             rotationDegrees: rotationDegrees,
              rotationDirection: rotationDirection,
+             rotationDegrees: rotationDegrees,
            ),
          ],
        );

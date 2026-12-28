@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import '../animated_text/bouncing_text.dart';
 import '../config/text_effect.dart';
 
-class BounceEffect extends TextEffect {
+/// The order in which characters start moving.
+enum TextAnimationDirection { leftToRight, rightToLeft }
+
+/// Makes the characters jump one after another.
+class BounceEffect extends CharacterEffect {
   final double jumpHeight;
   final TextAnimationDirection direction;
 
@@ -14,9 +17,6 @@ class BounceEffect extends TextEffect {
     super.end,
     super.curve = Curves.linear,
   });
-
-  @override
-  EffectLayer get layer => EffectLayer.character;
 
   @override
   BounceEffect copyWithTiming({double? begin, double? end, Curve? curve}) {
@@ -30,50 +30,18 @@ class BounceEffect extends TextEffect {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-    AnimationController controller,
-    String text,
-    TextStyle? style,
-    Widget child,
-  ) {
-    final animation = animationOf(controller);
-    final characters = text.characters.toList();
-    final charCount = characters.length;
+  Widget buildCharacter(Widget child, int index, int count, double progress) {
+    final turn = direction == TextAnimationDirection.leftToRight
+        ? index
+        : count - 1 - index;
+    final value = stagger(progress, turn, count);
+    final height = value < 0.5
+        ? Curves.easeOut.transform(value * 2)
+        : 1 - Curves.easeIn.transform(value * 2 - 1);
 
-    if (charCount == 0) {
-      return const SizedBox.shrink();
-    }
-
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (_, __) {
-        return Wrap(
-          spacing: 0,
-          runSpacing: 0,
-          children: List.generate(charCount, (index) {
-            final start = direction == TextAnimationDirection.leftToRight
-                ? index / charCount
-                : (charCount - 1 - index) / charCount;
-            final end = start + (1 / charCount);
-            final value = Interval(start, (end.clamp(0.0, 1.0) as num).toDouble()).transform(
-              animation.value,
-            );
-            final offsetY = value < 0.5
-                ? Tween<double>(begin: 0.0, end: -jumpHeight)
-                    .chain(CurveTween(curve: Curves.easeOut))
-                    .transform(value * 2)
-                : Tween<double>(begin: -jumpHeight, end: 0.0)
-                    .chain(CurveTween(curve: Curves.easeIn))
-                    .transform((value - 0.5) * 2);
-
-            return Transform.translate(
-              offset: Offset(0, offsetY),
-              child: Text(characters[index], style: style, softWrap: true),
-            );
-          }),
-        );
-      },
+    return Transform.translate(
+      offset: Offset(0, -jumpHeight * height),
+      child: child,
     );
   }
 }

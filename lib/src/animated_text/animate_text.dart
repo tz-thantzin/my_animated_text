@@ -1,46 +1,37 @@
-import 'package:flutter/material.dart';
-import 'package:my_animated_text/src/config/duration.dart';
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
 
 import '../../animated_text_base.dart';
+import '../config/duration.dart';
 import '../config/text_effect.dart';
-import '../effects/bouncing_effect.dart';
-import '../effects/shake_effect.dart';
-import '../effects/flip_effect.dart';
-import '../effects/blur_effect.dart';
-import '../effects/circling_effect.dart';
-import '../effects/colorized_effect.dart';
-import '../effects/fade_effect.dart';
-import '../effects/falling_effect.dart';
-import '../effects/marquee_effect.dart';
-import '../effects/rotation_effect.dart';
-import '../effects/scramble_effect.dart';
-import '../effects/scale_effect.dart';
-import '../effects/shadow_effect.dart';
-import '../effects/shimmer_effect.dart';
-import '../effects/slide_effect.dart';
-import '../effects/typewriter_effect.dart';
-import '../effects/wave_motion_effect.dart';
-import '../effects/waving_gradient_effect.dart';
-import 'bouncing_text.dart';
-import 'circling_text.dart';
-import 'shimmer_text.dart';
+import '../effects/effects.dart';
 import 'colorized_text.dart';
 import 'multi_animated_text.dart';
-import 'rotation_text.dart';
-import 'slide_text.dart';
-import 'waving_gradient_text.dart';
 
+/// Composes effects on a timeline, usually through `'text'.animate()`.
+///
+/// Each effect starts at the [cursor] and moves it to its own end, so chained
+/// effects play one after another. Pass `advanceCursor: false` to let the next
+/// effect overlap, or call [then] to insert a pause. Effects that run past
+/// [duration] are cut off.
 class AnimateText extends MultiAnimatedText {
+  /// Position on the timeline where the next effect starts.
   final Duration cursor;
+
+  /// Length of effects that do not specify a duration.
   final Duration defaultEffectDuration;
 
-  AnimateText(
+  const AnimateText(
     super.text, {
     super.key,
     super.style,
-    super.duration = duration2000,
-    super.mode = AnimatedTextMode.loop,
-    super.autoStart = true,
+    super.textAlign,
+    super.duration,
+    super.mode,
+    super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
@@ -54,9 +45,12 @@ class AnimateText extends MultiAnimatedText {
     Key? key,
     String? text,
     TextStyle? style,
+    TextAlign? textAlign,
     Duration? duration,
     AnimatedTextMode? mode,
     bool? autoStart,
+    Duration? startDelay,
+    int? repeatCount,
     AnimationController? controller,
     VoidCallback? onStarted,
     VoidCallback? onCompleted,
@@ -69,9 +63,12 @@ class AnimateText extends MultiAnimatedText {
       text ?? this.text,
       key: key ?? this.key,
       style: style ?? this.style,
+      textAlign: textAlign ?? this.textAlign,
       duration: duration ?? this.duration,
       mode: mode ?? this.mode,
       autoStart: autoStart ?? this.autoStart,
+      startDelay: startDelay ?? this.startDelay,
+      repeatCount: repeatCount ?? this.repeatCount,
       controller: controller ?? this.controller,
       onStarted: onStarted ?? this.onStarted,
       onCompleted: onCompleted ?? this.onCompleted,
@@ -83,10 +80,12 @@ class AnimateText extends MultiAnimatedText {
     );
   }
 
+  /// Moves the [cursor] forward by [delay] before the next effect.
   AnimateText then({Duration delay = Duration.zero}) {
     return copyWith(cursor: _clampDuration(cursor + delay));
   }
 
+  /// Adds [effect] at the [cursor], including effects of your own.
   AnimateText addEffect(
     TextEffect effect, {
     Duration delay = Duration.zero,
@@ -99,13 +98,10 @@ class AnimateText extends MultiAnimatedText {
       startTime + (effectDuration ?? defaultEffectDuration),
     );
 
-    var begin = _fractionOf(startTime);
-    var end = _fractionOf(endTime);
-
-    if (end <= begin) {
-      end = ((begin + 0.0001).clamp(0.0, 1.0) as num).toDouble();
-      begin = (begin.clamp(0.0, end - 0.0001) as num).toDouble();
-    }
+    // An effect past the end of the timeline still needs a non-empty window.
+    const shortestWindow = 0.0001;
+    final begin = math.min(_fractionOf(startTime), 1.0 - shortestWindow);
+    final end = math.max(_fractionOf(endTime), begin + shortestWindow);
 
     return copyWith(
       effects: [
@@ -117,29 +113,27 @@ class AnimateText extends MultiAnimatedText {
   }
 
   double _fractionOf(Duration value) {
-    if (duration.inMicroseconds <= 0) {
-      return 1.0;
-    }
-    return ((value.inMicroseconds / duration.inMicroseconds).clamp(0.0, 1.0)
-            as num)
-        .toDouble();
+    if (duration <= Duration.zero) return 1.0;
+    return (value.inMicroseconds / duration.inMicroseconds).clamp(0.0, 1.0);
   }
 
   Duration _clampDuration(Duration value) {
-    if (value <= Duration.zero) {
-      return Duration.zero;
-    }
+    if (value <= Duration.zero) return Duration.zero;
     return value > duration ? duration : value;
   }
 }
 
 extension AnimateTextStringExtension on String {
+  /// Starts a fluent animation for this text.
   AnimateText animate({
     Key? key,
     TextStyle? style,
+    TextAlign? textAlign,
     Duration duration = duration2000,
     AnimatedTextMode mode = AnimatedTextMode.loop,
     bool autoStart = true,
+    Duration startDelay = Duration.zero,
+    int? repeatCount,
     AnimationController? controller,
     VoidCallback? onStarted,
     VoidCallback? onCompleted,
@@ -150,9 +144,12 @@ extension AnimateTextStringExtension on String {
       this,
       key: key,
       style: style,
+      textAlign: textAlign,
       duration: duration,
       mode: mode,
       autoStart: autoStart,
+      startDelay: startDelay,
+      repeatCount: repeatCount,
       controller: controller,
       onStarted: onStarted,
       onCompleted: onCompleted,
@@ -239,7 +236,7 @@ extension AnimateTextEffectsExtension on AnimateText {
 
   AnimateText flip({
     FlipAxis axis = FlipAxis.vertical,
-    double beginAngle = 1.5707963267948966,
+    double beginAngle = math.pi / 2,
     double endAngle = 0.0,
     Alignment alignment = Alignment.center,
     double perspective = 0.0018,
@@ -431,13 +428,14 @@ extension AnimateTextEffectsExtension on AnimateText {
   }
 
   AnimateText typewriter({
+    String? cursor,
     Duration delay = Duration.zero,
     Duration? duration,
     Curve curve = Curves.linear,
     bool advanceCursor = true,
   }) {
     return addEffect(
-      const TypewriterEffect(),
+      TypewriterEffect(cursor: cursor),
       delay: delay,
       effectDuration: duration,
       curve: curve,
@@ -446,13 +444,14 @@ extension AnimateTextEffectsExtension on AnimateText {
   }
 
   AnimateText wave({
+    double amplitude = 5.0,
     Duration delay = Duration.zero,
     Duration? duration,
     Curve curve = Curves.linear,
     bool advanceCursor = true,
   }) {
     return addEffect(
-      const WaveMotionEffect(),
+      WaveMotionEffect(amplitude: amplitude),
       delay: delay,
       effectDuration: duration,
       curve: curve,
@@ -487,6 +486,63 @@ extension AnimateTextEffectsExtension on AnimateText {
   }) {
     return addEffect(
       MarqueeEffect(speed: speed, spacing: spacing),
+      delay: delay,
+      effectDuration: duration,
+      curve: curve,
+      advanceCursor: advanceCursor,
+    );
+  }
+
+  /// Pops the characters in one after another.
+  AnimateText pop({
+    double beginScale = 0.0,
+    double overlap = 0.7,
+    Duration delay = Duration.zero,
+    Duration? duration,
+    Curve curve = Curves.linear,
+    bool advanceCursor = true,
+  }) {
+    return addEffect(
+      PopEffect(beginScale: beginScale, overlap: overlap),
+      delay: delay,
+      effectDuration: duration,
+      curve: curve,
+      advanceCursor: advanceCursor,
+    );
+  }
+
+  /// Sweeps a marker stroke behind the text.
+  ///
+  /// Add it after color effects like [shimmer], which tint everything they wrap.
+  AnimateText highlight({
+    Color color = const Color(0xFFFFEB3B),
+    double thickness = 1.0,
+    Duration delay = Duration.zero,
+    Duration? duration,
+    Curve curve = Curves.easeInOut,
+    bool advanceCursor = true,
+  }) {
+    return addEffect(
+      HighlightEffect(color: color, thickness: thickness),
+      delay: delay,
+      effectDuration: duration,
+      curve: curve,
+      advanceCursor: advanceCursor,
+    );
+  }
+
+  /// Replaces the text with a number running from [from] to [to].
+  AnimateText count({
+    num from = 0,
+    required num to,
+    CountFormatter formatter = CountEffect.formatWholeNumber,
+    Duration delay = Duration.zero,
+    Duration? duration,
+    Curve curve = Curves.easeOut,
+    bool advanceCursor = true,
+  }) {
+    return addEffect(
+      CountEffect(from: from, to: to, formatter: formatter),
       delay: delay,
       effectDuration: duration,
       curve: curve,

@@ -1,45 +1,25 @@
-import '../../my_animated_text.dart';
+import '../effects/marquee_effect.dart';
+import 'multi_animated_text.dart';
 
-/// ## MarqueeText
+/// Scrolls text horizontally in an endless line.
 ///
-/// A Flutter text animation widget that scrolls text horizontally like a marquee.
+/// The text moves [MarqueeEffect.speed] pixels per second, whatever the
+/// duration. Negative speeds scroll to the right.
 ///
-/// This widget uses [MultiAnimatedText] with the [MarqueeEffect] to create a
-/// smooth, continuous scrolling effect.
-///
-/// ### Example
 /// ```dart
-/// MarqueeText(
-///   'Flutter makes beautiful UIs!',
-///   style: TextStyle(fontSize: 20, color: Colors.blue),
-///   speed: 80, // pixels per second
-/// )
+/// MarqueeText('Breaking news from the widget tree', speed: 80)
 /// ```
-///
-/// ### Features
-/// - Smooth horizontal scrolling of text.
-/// - Adjustable speed in pixels per second.
-/// - Configurable spacing between repeated text for looping marquee effect.
-/// - Works with [MultiAnimatedText] to combine multiple effects.
-///
-/// ### Parameters
-/// - `text`: The string to scroll.
-/// - `style`: Optional [TextStyle] for font size, weight, color, etc.
-/// - `duration`: Duration of the animation (used internally for controlling loop).
-/// - `mode`: Animation mode (loop, forward, reverse). Defaults to loop.
-/// - `autoStart`: Automatically start animation if true (default is true).
-/// - `controller`: Optional external [AnimationController] for custom control.
-/// - `onStarted`, `onCompleted`, `onRepeated`: Optional animation lifecycle callbacks.
-/// - `speed`: Scrolling speed in pixels per second (default 50).
-/// - `spacing`: Space between repeated text items for seamless loop (default 50).
 class MarqueeText extends MultiAnimatedText {
   MarqueeText(
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration,
-    super.mode = AnimatedTextMode.loop,
-    super.autoStart = true,
+    super.mode,
+    super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,

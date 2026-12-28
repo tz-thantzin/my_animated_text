@@ -1,7 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-import '../../my_animated_text.dart';
+import 'package:flutter/widgets.dart';
 
+import '../effects/flip_effect.dart';
+import 'multi_animated_text.dart';
+
+/// Reveals text by turning it like a card.
+///
+/// ```dart
+/// FlipText('Flip to reveal', axis: FlipAxis.horizontal)
+/// ```
 class FlipText extends MultiAnimatedText {
   final FlipAxis axis;
   final double beginAngle;
@@ -14,15 +22,18 @@ class FlipText extends MultiAnimatedText {
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration,
-    super.mode = AnimatedTextMode.loop,
+    super.mode,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
     super.onRepeated,
     this.axis = FlipAxis.vertical,
-    this.beginAngle = 1.5707963267948966,
+    this.beginAngle = math.pi / 2,
     this.endAngle = 0.0,
     this.alignment = Alignment.center,
     this.perspective = 0.0018,

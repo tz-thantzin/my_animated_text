@@ -1,19 +1,31 @@
-import 'package:flutter/material.dart';
-import 'package:my_animated_text/src/config/duration.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../animated_text_base.dart';
+import '../config/duration.dart';
 import '../config/text_effect.dart';
 
+/// Plays a stack of [effects] on a single piece of text.
+///
+/// Every ready-made widget in this package is a [MultiAnimatedText] with a
+/// preset effect list, so all of them accept the same playback options and can
+/// be extended with `withEffects()` or `compose()`.
+///
+/// Screen readers always get the full [text]. When the platform asks for
+/// reduced motion the text is shown without any effects; to opt out, wrap the
+/// widget in a [MediaQuery] with `disableAnimations: false`.
 class MultiAnimatedText extends AnimatedTextBase {
   final List<TextEffect> effects;
 
-  MultiAnimatedText(
+  const MultiAnimatedText(
     super.text, {
     super.key,
     super.style,
+    super.textAlign,
     super.duration = duration2000,
     super.mode = AnimatedTextMode.loop,
     super.autoStart,
+    super.startDelay,
+    super.repeatCount,
     super.controller,
     super.onStarted,
     super.onCompleted,
@@ -23,19 +35,27 @@ class MultiAnimatedText extends AnimatedTextBase {
 
   @override
   Widget buildAnimation(BuildContext context, AnimationController controller) {
-    Widget current = Text(text, style: style, softWrap: true);
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return Text(text, style: style, textAlign: textAlign);
+    }
 
-    final orderedEffects = <TextEffect>[
-      ...effects.where((effect) => effect.layer == EffectLayer.character),
-      ...effects.where((effect) => effect.layer == EffectLayer.widget),
-    ];
-
-    for (final effect in orderedEffects) {
-      current = effect.build(context, controller, text, style, current);
+    Widget current = Text(text);
+    for (final layer in EffectLayer.values) {
+      for (final effect in effects.where((effect) => effect.layer == layer)) {
+        current = effect.build(context, controller, text, style, current);
+      }
     }
 
     return RepaintBoundary(
-      child: DefaultTextStyle.merge(style: style, child: current),
+      child: Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: DefaultTextStyle.merge(
+          style: style,
+          textAlign: textAlign,
+          child: current,
+        ),
+      ),
     );
   }
 }

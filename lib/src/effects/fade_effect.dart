@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Fades the text in.
 class FadeEffect extends TextEffect {
   const FadeEffect({super.begin, super.end, super.curve});
 

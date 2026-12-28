@@ -1,13 +1,19 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import '../animated_text/rotation_text.dart';
 import '../config/text_effect.dart';
 
+enum RotationDirection { swing, clockwise, anticlockwise, custom }
+
+/// Rotates the text around its center.
 class RotationEffect extends TextEffect {
   final RotationDirection rotationDirection;
+
+  /// End angle for [RotationDirection.custom], 180 if left out.
   final double? rotationDegrees;
+
+  static const _swingAngle = 0.2;
 
   const RotationEffect({
     this.rotationDirection = RotationDirection.swing,
@@ -31,23 +37,16 @@ class RotationEffect extends TextEffect {
     );
   }
 
-  double get _endAngle {
-    switch (rotationDirection) {
-      case RotationDirection.clockwise:
-        return math.pi * 2;
-      case RotationDirection.anticlockwise:
-        return -math.pi * 2;
-      case RotationDirection.custom:
-        final degrees = ((rotationDegrees ?? 180).clamp(0.0, 360.0) as num).toDouble();
-        return degrees * (math.pi / 180);
-      case RotationDirection.swing:
-        return 0.2;
-    }
-  }
+  double get _startAngle =>
+      rotationDirection == RotationDirection.swing ? -_swingAngle : 0.0;
 
-  double get _startAngle {
-    return rotationDirection == RotationDirection.swing ? -0.2 : 0.0;
-  }
+  double get _endAngle => switch (rotationDirection) {
+    RotationDirection.swing => _swingAngle,
+    RotationDirection.clockwise => 2 * math.pi,
+    RotationDirection.anticlockwise => -2 * math.pi,
+    RotationDirection.custom =>
+      (rotationDegrees ?? 180).clamp(0.0, 360.0) * math.pi / 180,
+  };
 
   @override
   Widget build(
@@ -57,19 +56,15 @@ class RotationEffect extends TextEffect {
     TextStyle? style,
     Widget child,
   ) {
-    final animation = Tween<double>(begin: _startAngle, end: _endAngle).animate(
-      animationOf(controller),
-    );
+    final angle = animationOf(
+      controller,
+    ).drive(Tween(begin: _startAngle, end: _endAngle));
 
     return AnimatedBuilder(
-      animation: animation,
+      animation: angle,
       child: child,
-      builder: (context, childWidget) {
-        return Transform.rotate(
-          angle: animation.value,
-          alignment: Alignment.center,
-          child: childWidget ?? const SizedBox.shrink(),
-        );
+      builder: (context, child) {
+        return Transform.rotate(angle: angle.value, child: child);
       },
     );
   }

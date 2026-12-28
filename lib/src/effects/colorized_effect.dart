@@ -1,12 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Cycles the text color through [colors].
 class ColorizeEffect extends TextEffect {
   final List<Color> colors;
 
   const ColorizeEffect({
-    this.colors = const [Colors.red, Colors.blue, Colors.green, Colors.orange],
+    this.colors = const [
+      Color(0xFFF44336),
+      Color(0xFF2196F3),
+      Color(0xFF4CAF50),
+      Color(0xFFFF9800),
+    ],
     super.begin,
     super.end,
     super.curve,
@@ -33,27 +39,24 @@ class ColorizeEffect extends TextEffect {
     TextStyle? style,
     Widget child,
   ) {
+    if (colors.isEmpty) return child;
+
     final animation = animationOf(controller);
-    final baseStyle = style ?? const TextStyle();
 
     return AnimatedBuilder(
       animation: animation,
-      child: child,
-      builder: (context, childWidget) {
-        final totalColors = colors.length;
-        if (totalColors == 0) {
-          return childWidget ?? const SizedBox.shrink();
-        }
-
-        final progress = (animation.value * totalColors) % totalColors;
-        final index = progress.floor();
-        final nextIndex = (index + 1) % totalColors;
-        final t = progress - index;
-        final currentColor = Color.lerp(colors[index], colors[nextIndex], t)!;
+      builder: (context, _) {
+        final position = (animation.value * colors.length) % colors.length;
+        final index = position.floor();
+        final color = Color.lerp(
+          colors[index],
+          colors[(index + 1) % colors.length],
+          position - index,
+        );
 
         return DefaultTextStyle.merge(
-          style: baseStyle.copyWith(color: currentColor),
-          child: childWidget ?? const SizedBox.shrink(),
+          style: TextStyle(color: color),
+          child: child,
         );
       },
     );

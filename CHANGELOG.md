@@ -1,3 +1,34 @@
+## 3.1.0
+
+New:
+
+- Added `PopText`, `HighlightText` and `CountText` with matching effects and fluent `.pop()`, `.highlight()` and `.count()`.
+- Added playback controls: give any animated text a `GlobalKey<AnimatedTextState>` to `play()`, `pause()` or `restart()` it.
+- Added `startDelay`, `repeatCount` and `textAlign` to every animated text widget and to `.animate()`.
+- Character effects now stack, so `.fall().wave()` applies both to each letter.
+- Custom effects are supported: extend the newly exported `TextEffect` or `CharacterEffect` and pass the result to `addEffect()`.
+- Exported `AnimatedTextBase` for animated text widgets of your own.
+- Added a blinking `cursor` to `TypewriterText`, `amplitude` to `WaveMotionText`, and `phraseBuilder` to `AnimatedTextCarousel`.
+- Text is shown without effects when the platform asks for reduced motion, and screen readers always get the full text.
+
+Changed:
+
+- `MarqueeText` moves at exactly `speed` pixels per second and continues across loops instead of jumping back. Negative speeds scroll to the right. Its height now follows the text style and text scale.
+- Character effects break lines between words instead of inside them.
+- `onStarted` fires once per playback, and `onRepeated` fires for every repetition or change of direction.
+- The package no longer imports the Material library.
+
+Fixed:
+
+- `onRepeated` never fired in `loop` mode, and `reverse` mode reported `onCompleted` when it started.
+- `ColorizedText` had no effect when the style already had a color.
+- `ShimmerText` threw with anything other than three colors.
+- Character, blur and shadow effects threw or misbehaved with overshooting curves such as `Curves.easeOutBack`.
+- `MarqueeEffect` and `CirclingEffect` dropped effects listed before them, and ignored the ambient text style and text scale.
+- Changing `duration` had no effect on a running loop.
+- Swapping an external controller in and out threw, and rebuilding with one leaked listeners.
+- `AnimatedTextCarousel` could not be created as `const`.
+
 ## 3.0.0
 
 - Added recorded GIF previews for every named text animation, both composition APIs, and `AnimatedTextCarousel` to the package README.

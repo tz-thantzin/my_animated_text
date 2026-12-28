@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-import '../animated_text/circling_text.dart';
 import '../config/text_effect.dart';
 
+enum CirclingDirection { clockwise, anticlockwise }
+
+/// Lays the text out on a circle and rotates it once per run.
+///
+/// The radius follows from the length of the text.
 class CirclingEffect extends TextEffect {
   final CirclingDirection direction;
   final double minLetterPadding;
@@ -18,7 +22,7 @@ class CirclingEffect extends TextEffect {
   });
 
   @override
-  EffectLayer get layer => EffectLayer.widget;
+  EffectLayer get layer => EffectLayer.layout;
 
   @override
   CirclingEffect copyWithTiming({double? begin, double? end, Curve? curve}) {
@@ -39,66 +43,44 @@ class CirclingEffect extends TextEffect {
     TextStyle? style,
     Widget child,
   ) {
-    double charWidth(String char) {
-      final painter = TextPainter(
-        text: TextSpan(text: char, style: style),
-        textDirection: Directionality.of(context),
-      )..layout();
-      return painter.width;
+    final characters = text.characters.toList();
+    final arcs = [
+      for (final character in characters)
+        measureText(context, character, style).width + minLetterPadding,
+    ];
+    final circumference = arcs.fold(0.0, (sum, arc) => sum + arc);
+    final radius = circumference / (2 * math.pi);
+    final lineHeight = measureText(context, text, style).height;
+
+    final letters = <Widget>[];
+    // Angles are measured from the top, so the text starts at nine o'clock.
+    var arcAngle = -math.pi / 2;
+    for (final (index, character) in characters.indexed) {
+      final halfArc = arcs[index] / radius / 2;
+      final angle = arcAngle + halfArc;
+      arcAngle = angle + halfArc;
+
+      // Push the letter up to the top of the circle, then turn it into place.
+      letters.add(
+        Transform.rotate(
+          angle: angle,
+          child: Transform.translate(
+            offset: Offset(0, -radius),
+            child: Text(character),
+          ),
+        ),
+      );
     }
 
-    final characters = text.characters.toList();
-    final charWidths = characters.map(charWidth).toList();
-    final arcLengths = charWidths.map((width) => width + minLetterPadding).toList();
-    final totalArc = arcLengths.fold<double>(0.0, (sum, item) => sum + item);
-    final animation = animationOf(controller);
-
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (_, __) {
-        final rotationDirection =
-            direction == CirclingDirection.clockwise ? 1.0 : -1.0;
-        final rotation = rotationDirection * animation.value * 2 * math.pi;
-        final radius = totalArc / (2 * math.pi);
-        final circumference = 2 * math.pi * radius;
-        final startArcOffset = -totalArc / 2;
-        var cumulativeArc = startArcOffset;
-
-        final letters = <Widget>[];
-        for (var index = 0; index < characters.length; index++) {
-          final halfArc = arcLengths[index] / 2;
-          cumulativeArc += halfArc;
-
-          final angle =
-              (cumulativeArc / circumference) * 2 * math.pi + rotation;
-          final offset = Offset(
-            radius * math.cos(angle),
-            radius * math.sin(angle),
-          );
-          final glyphRotation = angle + math.pi / 2;
-
-          letters.add(
-            Transform.translate(
-              offset: offset,
-              child: Transform.rotate(
-                angle: glyphRotation,
-                child: Text(characters[index], style: style),
-              ),
-            ),
-          );
-
-          cumulativeArc += halfArc;
-        }
-
-        final fontSize = style?.fontSize ?? 14.0;
-        return ClipRect(
-          child: SizedBox(
-            width: (radius + fontSize * 1.5) * 2,
-            height: (radius + fontSize * 1.5) * 2,
-            child: Stack(alignment: Alignment.center, children: letters),
-          ),
-        );
-      },
+    final turns = direction == CirclingDirection.clockwise ? 1.0 : -1.0;
+    return ClipRect(
+      child: SizedBox.square(
+        dimension: (radius + lineHeight) * 2,
+        child: RotationTransition(
+          turns: animationOf(controller).drive(Tween(begin: 0.0, end: turns)),
+          child: Stack(alignment: Alignment.center, children: letters),
+        ),
+      ),
     );
   }
 }

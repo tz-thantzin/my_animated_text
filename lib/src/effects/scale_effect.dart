@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../config/text_effect.dart';
 
+/// Scales the text from [beginScale] to [endScale].
 class ScaleEffect extends TextEffect {
   final double beginScale;
   final double endScale;
@@ -36,9 +37,10 @@ class ScaleEffect extends TextEffect {
     TextStyle? style,
     Widget child,
   ) {
-    final animation = Tween<double>(begin: beginScale, end: endScale).animate(
-      animationOf(controller),
-    );
-    return ScaleTransition(scale: animation, child: child);
+    final scale = animationOf(
+      controller,
+    ).drive(Tween(begin: beginScale, end: endScale));
+
+    return ScaleTransition(scale: scale, child: child);
   }
 }
